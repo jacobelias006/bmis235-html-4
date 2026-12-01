@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practice Checker · Accounting Calc Lab</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .q { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+    .q:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+    .opts button { display: block; width: 100%; text-align: left; margin: 6px 0; background: #fff; color: var(--ink); border-color: #c5cbd4; font-weight: 500; }
+    .opts button.right { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+    .opts button.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+    .part { margin: 10px 0; }
+    .part label { display: block; margin-bottom: 4px; }
+    .part input { width: 180px; }
+    .mark { font-weight: 700; margin-left: 6px; }
+    .mark.ok { color: var(--good); }
+    .mark.no { color: var(--bad); }
+    #score { font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="logo" href="index.html">Jacob's Accounting Calc Lab</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="drill.html">Formula Drill</a>
+        <a href="explorer.html">CVP Explorer</a>
+        <a class="active" href="practice.html">Practice Checker</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Practice Checker</h1>
+    <p class="lead">Questions from my Chapter 6 and Personal Finance study guide. Work each one on paper first, then check it here.</p>
+    <p id="score" class="card"></p>
+
+    <section class="card">
+      <h2>Chapter 6 · Multiple choice</h2>
+      <div id="mcCvp"></div>
+    </section>
+
+    <section class="card">
+      <h2>Chapter 6 · True or false</h2>
+      <div id="tf"></div>
+    </section>
+
+    <section class="card">
+      <h2>Chapter 6 · Problems</h2>
+      <div id="problems"></div>
+    </section>
+
+    <section class="card">
+      <h2>Personal finance · Calculations</h2>
+      <div id="mcFin"></div>
+    </section>
+
+    <section class="card">
+      <h2>Not included here</h2>
+      <p class="note">Pellegren, Scarlett, Ivory Tower, Problem 2, Problem 5 parts C–H, and Problem 6 depend on tables or a graph that weren't in my notes file, so they aren't checked here. Use the <a href="drill.html">Formula Drill</a> for the same kinds of calculations.</p>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">Answers checked against my Chapter 6 (CVP) and Personal Finance study notes.</div>
+  </footer>
+
+<script>
+var mcCvp = [
+  { q: 'Which of the following is true regarding the contribution margin ratio of a company that produces only a single product?',
+    opts: ['As fixed expenses decrease, the contribution margin ratio increases.',
+           'The contribution margin ratio multiplied by the selling price per unit equals the contribution margin per unit.',
+           'The contribution margin ratio will decline as unit sales decline.',
+           'The contribution margin ratio equals the selling price per unit less the variable expense ratio.'],
+    ans: 1, why: 'CM ratio = CM per unit ÷ price, so CM ratio × price = CM per unit. Fixed costs and units sold don\'t change the CM ratio. CM ratio = 100% − variable expense ratio (not price − ratio).' },
+  { q: 'If the degree of operating leverage is 4, then a one percent change in quantity sold should result in a four percent change in:',
+    opts: ['unit contribution margin', 'sales revenue', 'net operating income', 'variable expense'],
+    ans: 2, why: '% change in net operating income = operating leverage × % change in sales = 4 × 1% = 4%.' },
+  { q: 'Goodman Corporation has sales volumes of 3,000 units at $80 per unit. Variable costs are 35% of the sales price. If total fixed costs are $66,000, the degree of operating leverage is:',
+    opts: ['0.79', '0.93', '2.67', '1.73'],
+    ans: 3, why: 'Sales = 3,000 × $80 = $240,000. Variable costs = 35% × $240,000 = $84,000. CM = $156,000. NOI = $156,000 − $66,000 = $90,000. Operating leverage = $156,000 ÷ $90,000 = 1.73.' },
+  { q: 'Break-even analysis assumes that:',
+    opts: ['Total revenue is constant', 'Unit variable expense is constant', 'Unit fixed expense is constant', 'Selling prices must fall in order to generate more revenue'],
+    ans: 1, why: 'CVP assumes variable costs are constant per unit and fixed costs are constant in total (so fixed cost per unit changes with volume).' },
+  { q: 'Black Corporation\'s sales are $600,000, its fixed expenses are $150,000, and its variable expenses are 60% of sales. The margin of safety is:',
+    opts: ['$90,000', '$190,000', '$225,000', '$240,000'],
+    ans: 2, why: 'CM ratio = 100% − 60% = 40%. Break-even sales = $150,000 ÷ 40% = $375,000. Margin of safety = $600,000 − $375,000 = $225,000.' },
+  { q: 'Which of the following statements is correct with regard to a CVP graph?',
+    opts: ['A CVP graph shows the maximum possible profit.',
+           'A CVP graph shows the operating leverage as the gap between total sales revenue and total expense at the actual sales level.',
+           'A CVP graph shows the break-even point as the intersection of the total sales revenue line and the total expense line.',
+           'A CVP graph assumes that total expense varies in direct proportion to unit sales.'],
+    ans: 2, why: 'Break-even is where the sales line crosses the total expense line. The gap between those lines is profit, not operating leverage. Total expense includes fixed costs, so it doesn\'t vary in direct proportion to units.' },
+  { q: 'A $2.00 increase in a product\'s variable expense per unit accompanied by a $2.00 increase in its selling price per unit will:',
+    opts: ['decrease the degree of operating leverage', 'decrease the contribution margin', 'have no effect on the break-even volume', 'have no effect on the contribution margin ratio'],
+    ans: 2, why: 'CM per unit = price − VC, and both go up $2, so CM per unit is unchanged. Break-even units = fixed costs ÷ CM per unit, so it doesn\'t change. The CM ratio does change because the price (the denominator) went up.' },
+  { q: 'When the activity level is expected to decline within the relevant range, what effects would be anticipated for fixed costs per unit and variable costs per unit?',
+    opts: ['A. Fixed: Increase · Variable: Increase', 'B. Fixed: Increase · Variable: No change', 'C. Fixed: No change · Variable: No change', 'D. Fixed: No change · Variable: Increase'],
+    ans: 1, why: 'Total fixed costs stay the same, so spreading them over fewer units raises fixed cost per unit. Variable cost per unit stays constant.' },
+  { q: 'East Company: if the selling price and the variable expense per unit both increase 5% and fixed expenses do not change, what is the effect on the CM per unit and the CM ratio?',
+    opts: ['A. CM per unit: No change · CM ratio: No change', 'B. CM per unit: Increase · CM ratio: Increase', 'C. CM per unit: Increase · CM ratio: No change', 'D. CM per unit: Increase · CM ratio: Decrease'],
+    ans: 2, why: 'If price and VC both rise 5%, CM per unit also rises 5% (an increase). CM ratio = CM ÷ price, and both rise 5%, so the ratio doesn\'t change.' }
+];
+
+var tf = [
+  { q: 'The degree of operating leverage in a company is smallest at the break-even point and increases as sales volumes rise.', ans: false,
+    why: 'It\'s the opposite. At break-even NOI is zero, so operating leverage is huge (undefined), and it gets smaller as sales rise.' },
+  { q: 'The degree of operating leverage is computed by dividing sales by the contribution margin.', ans: false,
+    why: 'Operating leverage = contribution margin ÷ net operating income.' },
+  { q: 'A company with high operating leverage will experience a larger reduction in net operating income in a period of declining sales volume than a company with low operating leverage.', ans: true,
+    why: '% change in NOI = operating leverage × % change in sales, so higher leverage means bigger swings in both directions.' },
+  { q: 'The margin of safety percentage equals the margin of safety in dollars divided by total contribution margin in dollars.', ans: false,
+    why: 'Margin of safety % = margin of safety $ ÷ total sales (current sales).' },
+  { q: 'In a CVP graph, the anticipated profit or loss at any given level of sales is measured by the vertical distance between the total revenue line (sales) and the total fixed expense line.', ans: false,
+    why: 'Profit or loss is the vertical distance between the sales line and the total expense line.' }
+];
+
+var problems = [
+  { title: 'Problem 1 · White Glove Services',
+    text: 'The product sells for $220 per unit and its variable expense is $132 per unit. Monthly fixed expense is $396,000.',
+    parts: [{ label: 'Monthly break-even point in units', ans: 4500 }],
+    steps: ['CM per unit = $220 − $132 = $88', 'Break-even units = $396,000 ÷ $88 = 4,500 units'] },
+  { title: 'Problem 3 · Rivera Electronics',
+    text: 'Fixed costs are $600,000 per year. Variable costs are $40 per unit and each unit sells for $100. Last year it sold 15,000 units.',
+    parts: [
+      { label: 'a. Break-even point in units', ans: 10000 },
+      { label: 'b. New break-even in units if fixed costs increase 15%', ans: 11500 },
+      { label: 'c. Last year\'s net income ($)', ans: 300000 },
+      { label: 'd. New break-even in units at a $80 price', ans: 15000 },
+      { label: 'd. Net income at $80 and 19,000 units ($)', ans: 160000 }],
+    steps: ['a. CM per unit = $100 − $40 = $60 → $600,000 ÷ $60 = 10,000 units',
+            'b. New fixed costs = $600,000 × 1.15 = $690,000 → $690,000 ÷ $60 = 11,500 units (break-even goes up 1,500 units)',
+            'c. 15,000 × $60 = $900,000 CM − $600,000 = $300,000',
+            'd. New CM per unit = $80 − $40 = $40 → $600,000 ÷ $40 = 15,000 units (break-even goes up 5,000 units)',
+            'd. New volume = 15,000 + 4,000 = 19,000 units → 19,000 × $40 = $760,000 − $600,000 = $160,000',
+            'Recommendation: don\'t cut the price. Net income would fall from $300,000 to $160,000 (down $140,000).'] },
+  { title: 'Problem 4 · Summit Outdoor Gear',
+    text: 'Sales price $120 per backpack. Total variable expenses $72 per backpack. Total fixed costs $900,000. Forecasted sales 60,000 units ($7,200,000).',
+    parts: [
+      { label: 'Break-even point in units', ans: 18750 },
+      { label: 'Break-even point in sales dollars', ans: 2250000 },
+      { label: 'Units to earn a profit of $450,000', ans: 28125 },
+      { label: 'Margin of safety in sales dollars', ans: 4950000 },
+      { label: 'Margin of safety in units', ans: 41250 }],
+    selects: [
+      { label: 'An increase in direct labor costs on the break-even point', ans: 'Increase' },
+      { label: 'An increase in fixed manufacturing overhead on the unit contribution margin', ans: 'No effect' },
+      { label: 'An increase in the unit contribution margin on net income', ans: 'Increase' },
+      { label: 'An increase in the number of units sold on the break-even point', ans: 'No effect' }],
+    steps: ['CM per unit = $120 − $72 = $48. CM ratio = $48 ÷ $120 = 40%',
+            'Break-even units = $900,000 ÷ $48 = 18,750 units',
+            'Break-even $ = 18,750 × $120 = $2,250,000 (or $900,000 ÷ 40%)',
+            'Target profit units = ($900,000 + $450,000) ÷ $48 = 28,125 units',
+            'Margin of safety $ = $7,200,000 − $2,250,000 = $4,950,000; units = 60,000 − 18,750 = 41,250',
+            'Direct labor is a variable cost: CM per unit falls, so break-even rises. Fixed overhead doesn\'t touch unit CM. A higher unit CM raises net income. Selling more units doesn\'t move the break-even point.',
+            'The last part (target profit on total variable costs) is left out because it can be read two ways. Check your instructor\'s key.'] },
+  { title: 'Problem 5 · Treetop Adventures (parts A–B)',
+    text: 'Passes sell for $75 each. The variable cost to provide each pass is $45.',
+    parts: [
+      { label: 'A. Per unit contribution margin ($)', ans: 30 },
+      { label: 'B. Contribution margin ratio (%)', ans: 40 }],
+    steps: ['A. $75 − $45 = $30', 'B. $30 ÷ $75 = 40%'] }
+];
+
+var mcFin = [
+  { q: 'You have a $1,500 medical bill. Your plan has a $500 deductible and 20% coinsurance after that. How much do you owe in total?',
+    opts: ['$500', '$700', '$1,000', '$1,500'], ans: 1,
+    why: 'You pay the $500 deductible, then 20% of the remaining $1,000 = $200. Total = $700.' },
+  { q: 'If you want to rent a $2,250/month apartment in Seattle on your own and use the 30% housing rule, what is closest to the minimum yearly take-home pay you need?',
+    opts: ['$30,000', '$60,000', '$90,000', '$120,000'], ans: 2,
+    why: '$2,250 × 12 = $27,000 per year. $27,000 ÷ 30% = $90,000.' },
+  { q: 'Using the housing rule, if your monthly take-home pay is $3,250, what is the maximum you should spend on rent?',
+    opts: ['$650', '$812', '$975', '$1,083'], ans: 2,
+    why: '$3,250 × 30% = $975.' },
+  { q: 'How much of your wages is withheld for Social Security tax (employee portion)?',
+    opts: ['1.45%', '7.65%', '6.2%', '12.4%'], ans: 2,
+    why: 'Social Security is 6.2%. Medicare is 1.45%. Together, employee FICA is 7.65%.' },
+  { q: 'Under "safe harbor" rules, what is the minimum percentage of the current year\'s tax you must pay to avoid an underpayment penalty?',
+    opts: ['100%', '95%', '90%', '80%'], ans: 2,
+    why: 'Safe harbor: 90% of current-year tax, or 100% of prior-year tax (110% if you earn over $150,000).' }
+];
+
+// ---------- scoring ----------
+var results = {};
+function setResult(id, ok) {
+  if (!(id in results)) results[id] = ok; // first attempt counts
+  renderScore();
+}
+function renderScore() {
+  var total = Object.keys(results).length, right = Object.values(results).filter(Boolean).length;
+  var possible = mcCvp.length + tf.length + mcFin.length + problems.reduce(function (n, p) { return n + p.parts.length + (p.selects ? p.selects.length : 0); }, 0);
+  document.getElementById('score').innerHTML = '<strong>Score (first tries): ' + right + ' / ' + total + '</strong> answered · ' + possible + ' total questions';
+}
+
+function parseNum(s) { var c = String(s).replace(/[^0-9.\-]/g, ''); return c === '' || isNaN(c) ? null : parseFloat(c); }
+
+function renderMC(list, el, prefix) {
+  list.forEach(function (item, i) {
+    var id = prefix + i;
+    var div = document.createElement('div');
+    div.className = 'q';
+    div.innerHTML = '<p><strong>' + (i + 1) + '.</strong> ' + item.q + '</p><div class="opts"></div><div class="fb"></div>';
+    var box = div.querySelector('.opts');
+    item.opts.forEach(function (o, j) {
+      var b = document.createElement('button');
+      b.textContent = o;
+      b.addEventListener('click', function () {
+        var ok = j === item.ans;
+        b.classList.add(ok ? 'right' : 'wrong');
+        if (ok) box.querySelectorAll('button').forEach(function (x) { x.disabled = true; x.style.opacity = 1; });
+        setResult(id, ok);
+        div.querySelector('.fb').innerHTML = '<div class="feedback ' + (ok ? 'good">✔ Correct.' : 'bad">✘ Not quite, try another option.') + '</div>' +
+          (ok ? '<div class="steps">' + item.why + '</div>' : '');
+      });
+      box.appendChild(b);
+    });
+    el.appendChild(div);
+  });
+}
+
+function renderTF() {
+  var el = document.getElementById('tf');
+  tf.forEach(function (item, i) {
+    var id = 'tf' + i;
+    var div = document.createElement('div');
+    div.className = 'q';
+    div.innerHTML = '<p><strong>' + (i + 1) + '.</strong> ' + item.q + '</p><div class="row"><button class="secondary" data-v="true">True</button><button class="secondary" data-v="false">False</button></div><div class="fb"></div>';
+    div.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var ok = (b.dataset.v === 'true') === item.ans;
+        setResult(id, ok);
+        div.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        div.querySelector('.fb').innerHTML = '<div class="feedback ' + (ok ? 'good">✔ Correct, it\'s ' : 'bad">✘ The answer is ') +
+          (item.ans ? 'TRUE' : 'FALSE') + '.</div><div class="steps">' + item.why + '</div>';
+      });
+    });
+    el.appendChild(div);
+  });
+}
+
+function renderProblems() {
+  var el = document.getElementById('problems');
+  problems.forEach(function (p, i) {
+    var div = document.createElement('div');
+    div.className = 'q';
+    var html = '<h3>' + p.title + '</h3><p>' + p.text + '</p>';
+    p.parts.forEach(function (pt, j) {
+      html += '<div class="part"><label>' + pt.label + '</label><input type="text" data-j="' + j + '" placeholder="Your answer"><span class="mark" id="m' + i + '_' + j + '"></span></div>';
+    });
+    (p.selects || []).forEach(function (s, j) {
+      html += '<div class="part"><label>' + s.label + '</label><select data-s="' + j + '"><option value="">Choose…</option><option>Increase</option><option>Decrease</option><option>No effect</option></select><span class="mark" id="s' + i + '_' + j + '"></span></div>';
+    });
+    html += '<div class="row" style="margin-top:8px"><button data-check>Check my answers</button><button class="secondary" data-show>Show solution</button></div><div class="fb"></div>';
+    div.innerHTML = html;
+
+    div.querySelector('[data-check]').addEventListener('click', function () {
+      var allOk = true;
+      p.parts.forEach(function (pt, j) {
+        var v = parseNum(div.querySelector('[data-j="' + j + '"]').value);
+        var ok = v !== null && Math.abs(v - pt.ans) <= Math.max(0.5, Math.abs(pt.ans) * 0.0001);
+        var m = document.getElementById('m' + i + '_' + j);
+        m.textContent = v === null ? '' : (ok ? '✔' : '✘');
+        m.className = 'mark ' + (ok ? 'ok' : 'no');
+        if (v !== null) setResult('p' + i + '_' + j, ok);
+        if (!ok) allOk = false;
+      });
+      (p.selects || []).forEach(function (s, j) {
+        var v = div.querySelector('[data-s="' + j + '"]').value;
+        var ok = v === s.ans;
+        var m = document.getElementById('s' + i + '_' + j);
+        m.textContent = v === '' ? '' : (ok ? '✔' : '✘');
+        m.className = 'mark ' + (ok ? 'ok' : 'no');
+        if (v !== '') setResult('p' + i + '_s' + j, ok);
+        if (!ok) allOk = false;
+      });
+      div.querySelector('.fb').innerHTML = allOk
+        ? '<div class="feedback good">✔ All correct!</div>'
+        : '<div class="feedback bad">Fix the ✘ answers (or fill in the blanks), or click "Show solution".</div>';
+    });
+
+    div.querySelector('[data-show]').addEventListener('click', function () {
+      p.parts.forEach(function (pt, j) { if (!(('p' + i + '_' + j) in results)) setResult('p' + i + '_' + j, false); });
+      (p.selects || []).forEach(function (s, j) { if (!(('p' + i + '_s' + j) in results)) setResult('p' + i + '_s' + j, false); });
+      div.querySelector('.fb').innerHTML = '<div class="steps"><strong>Solution:</strong><ol>' +
+        p.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
+    });
+    el.appendChild(div);
+  });
+}
+
+renderMC(mcCvp, document.getElementById('mcCvp'), 'mc');
+renderTF();
+renderProblems();
+renderMC(mcFin, document.getElementById('mcFin'), 'fin');
+renderScore();
+</script>
+</body>
+</html>
