@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formula Drill · Accounting Calc Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="logo" href="index.html">Jacob's Accounting Calc Lab</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a class="active" href="drill.html">Formula Drill</a>
+        <a href="explorer.html">CVP Explorer</a>
+        <a href="practice.html">Practice Checker</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Formula Drill</h1>
+    <p class="lead">A new problem with new numbers every time. Answer it, check it, and if you miss it, read the steps. Your score for each topic is saved in this browser.</p>
+
+    <section class="card">
+      <div class="row">
+        <label for="topic"><strong>Topic:</strong></label>
+        <select id="topic"></select>
+        <button id="newBtn">New problem</button>
+      </div>
+    </section>
+
+    <section class="card" id="problemCard">
+      <p class="note" id="topicName"></p>
+      <p id="scenario"></p>
+      <p><strong id="question"></strong></p>
+      <div class="row">
+        <input type="text" id="answer" placeholder="Your answer" autocomplete="off">
+        <button id="checkBtn">Check</button>
+        <button class="secondary" id="showBtn">Show solution</button>
+      </div>
+      <p class="note" id="hint"></p>
+      <div id="feedback"></div>
+    </section>
+
+    <section class="card">
+      <h2>My scores by topic</h2>
+      <p class="note">Only your first answer to each problem counts, so these numbers show what you can do without help. Take a round now as a baseline, then again before the test.</p>
+      <table>
+        <thead>
+          <tr><th>Topic</th><th class="num">Tried</th><th class="num">Right first try</th><th class="num">Score</th></tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+      <p style="margin-top:12px"><button class="secondary" id="resetBtn">Reset my scores</button></p>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">Formulas from my Chapter 6 (CVP) and Personal Finance study notes.</div>
+  </footer>
+
+<script>
+// ---------- helpers ----------
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function money(n, dec) {
+  dec = dec === undefined ? (Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2) : dec;
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function num(n, dec) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+}
+function pct(n, dec) { return num(n, dec === undefined ? 1 : dec) + '%'; }
+function round(n, dec) { var f = Math.pow(10, dec); return Math.round(n * f) / f; }
+
+// ---------- CVP scenario ----------
+var companies = ['Harbor Bikes', 'Summit Mugs', 'Cedar Candle Co.', 'Pixel Cases', 'Northwind Lamps', 'Riverbend Boots', 'Atlas Backpacks', 'Lumen Speakers'];
+
+function cvpScenario() {
+  var price = pick([40, 50, 60, 75, 80, 90, 100, 120, 125, 150, 200, 220, 250]);
+  var cmRatio = pick([0.2, 0.25, 0.3, 0.4, 0.5, 0.6]);
+  var cm = Math.round(price * cmRatio);
+  var vc = price - cm;
+  var beUnits = pick([2000, 2500, 3000, 4000, 4500, 5000, 6000, 7500, 8000, 10000, 12000]);
+  var fc = cm * beUnits;
+  var units = Math.round(beUnits * pick([1.2, 1.25, 1.5, 1.6, 2, 2.5]) / 100) * 100;
+  var extraUnits = pick([500, 1000, 1500, 2000, 2500]);
+  var targetProfit = extraUnits * cm;
+  return {
+    name: pick(companies), price: price, vc: vc, cm: cm, fc: fc, units: units,
+    beUnits: beUnits, targetProfit: targetProfit, targetUnits: beUnits + extraUnits,
+    salesChange: pick([5, 8, 10, 12, 15, 20])
+  };
+}
+
+function cvpText(s) {
+  return s.name + ' sells one product for ' + money(s.price) + ' per unit. Variable cost is ' +
+    money(s.vc) + ' per unit and fixed expenses are ' + money(s.fc) + ' per year. This year it sold ' +
+    num(s.units) + ' units.';
+}
+
+// Each topic: build(s) returns {q, answer, kind, steps[]}
+// kind: 'money' | 'units' | 'pct' | 'ratio'
+var topics = {
+  cm_unit: { group: 'CVP', name: 'Contribution margin per unit', build: function (s) {
+    return { q: 'What is the contribution margin per unit?', answer: s.cm, kind: 'money', steps: [
+      'CM per unit = Selling price per unit − Variable cost per unit',
+      money(s.price) + ' − ' + money(s.vc) + ' = <strong>' + money(s.cm) + '</strong>'] };
+  }},
+  cm_ratio: { group: 'CVP', name: 'Contribution margin ratio', build: function (s) {
+    var r = s.cm / s.price * 100;
+    return { q: 'What is the contribution margin ratio? (as a %)', answer: r, kind: 'pct', steps: [
+      'CM ratio = CM per unit ÷ Selling price per unit (same as total CM ÷ total sales)',
+      money(s.cm) + ' ÷ ' + money(s.price) + ' = <strong>' + pct(r) + '</strong>',
+      'Fixed costs and number of units sold do not change the CM ratio.'] };
+  }},
+  vc_ratio: { group: 'CVP', name: 'Variable cost ratio', build: function (s) {
+    var r = s.vc / s.price * 100;
+    return { q: 'What is the variable cost ratio? (as a %)', answer: r, kind: 'pct', steps: [
+      'Variable cost ratio = Variable cost per unit ÷ Selling price per unit',
+      money(s.vc) + ' ÷ ' + money(s.price) + ' = <strong>' + pct(r) + '</strong>',
+      'Check: CM ratio + variable cost ratio = 100% → ' + pct(100 - r) + ' + ' + pct(r) + ' = 100%'] };
+  }},
+  be_units: { group: 'CVP', name: 'Break-even in units', build: function (s) {
+    return { q: 'What is the break-even point in units?', answer: s.beUnits, kind: 'units', steps: [
+      'At break-even, profit = 0, so Contribution margin = Fixed costs.',
+      'CM per unit = ' + money(s.price) + ' − ' + money(s.vc) + ' = ' + money(s.cm),
+      'Break-even units = Fixed costs ÷ CM per unit',
+      money(s.fc) + ' ÷ ' + money(s.cm) + ' = <strong>' + num(s.beUnits) + ' units</strong>'] };
+  }},
+  be_dollars: { group: 'CVP', name: 'Break-even in sales dollars', build: function (s) {
+    var be$ = s.beUnits * s.price;
+    return { q: 'What is the break-even point in sales dollars?', answer: be$, kind: 'money', steps: [
+      'Method 1: Break-even units × price. Break-even units = ' + money(s.fc) + ' ÷ ' + money(s.cm) + ' = ' + num(s.beUnits),
+      num(s.beUnits) + ' × ' + money(s.price) + ' = <strong>' + money(be$) + '</strong>',
+      'Method 2: Fixed costs ÷ CM ratio = ' + money(s.fc) + ' ÷ ' + pct(s.cm / s.price * 100, 2) + ' = ' + money(be$)] };
+  }},
+  target_units: { group: 'CVP', name: 'Units to earn a target profit', build: function (s) {
+    return { q: 'How many units must be sold to earn a profit of ' + money(s.targetProfit) + '?', answer: s.targetUnits, kind: 'units', steps: [
+      'Same as break-even, but add the target profit: CM needed = Fixed costs + Target profit',
+      'Units = (Fixed costs + Target profit) ÷ CM per unit',
+      '(' + money(s.fc) + ' + ' + money(s.targetProfit) + ') ÷ ' + money(s.cm) + ' = ' + money(s.fc + s.targetProfit) + ' ÷ ' + money(s.cm),
+      '= <strong>' + num(s.targetUnits) + ' units</strong>'] };
+  }},
+  noi: { group: 'CVP', name: 'Net operating income', build: function (s) {
+    var sales = s.units * s.price, vcT = s.units * s.vc, cmT = s.units * s.cm, noi = cmT - s.fc;
+    return { q: 'What is net operating income at ' + num(s.units) + ' units?', answer: noi, kind: 'money', steps: [
+      'Sales − Variable costs = Contribution margin − Fixed costs = Net operating income',
+      'Sales: ' + num(s.units) + ' × ' + money(s.price) + ' = ' + money(sales),
+      'Variable costs: ' + num(s.units) + ' × ' + money(s.vc) + ' = ' + money(vcT),
+      'Contribution margin: ' + money(sales) + ' − ' + money(vcT) + ' = ' + money(cmT),
+      'Net operating income: ' + money(cmT) + ' − ' + money(s.fc) + ' = <strong>' + money(noi) + '</strong>'] };
+  }},
+  mos_dollars: { group: 'CVP', name: 'Margin of safety ($)', build: function (s) {
+    var sales = s.units * s.price, be$ = s.beUnits * s.price;
+    return { q: 'What is the margin of safety in dollars?', answer: sales - be$, kind: 'money', steps: [
+      'Margin of safety ($) = Total sales − Break-even sales',
+      'Total sales = ' + num(s.units) + ' × ' + money(s.price) + ' = ' + money(sales),
+      'Break-even sales = (' + money(s.fc) + ' ÷ ' + money(s.cm) + ') × ' + money(s.price) + ' = ' + money(be$),
+      money(sales) + ' − ' + money(be$) + ' = <strong>' + money(sales - be$) + '</strong>'] };
+  }},
+  mos_units: { group: 'CVP', name: 'Margin of safety (units)', build: function (s) {
+    return { q: 'What is the margin of safety in units?', answer: s.units - s.beUnits, kind: 'units', steps: [
+      'Margin of safety (units) = Total units sold − Break-even units',
+      'Break-even units = ' + money(s.fc) + ' ÷ ' + money(s.cm) + ' = ' + num(s.beUnits),
+      num(s.units) + ' − ' + num(s.beUnits) + ' = <strong>' + num(s.units - s.beUnits) + ' units</strong>'] };
+  }},
+  mos_pct: { group: 'CVP', name: 'Margin of safety (%)', build: function (s) {
+    var sales = s.units * s.price, be$ = s.beUnits * s.price, r = (sales - be$) / sales * 100;
+    return { q: 'What is the margin of safety as a percentage?', answer: r, kind: 'pct', steps: [
+      'Margin of safety % = (Total sales − Break-even sales) ÷ <em>Total sales</em>',
+      'Divide by current sales, not break-even sales and not contribution margin.',
+      '(' + money(sales) + ' − ' + money(be$) + ') ÷ ' + money(sales) + ' = <strong>' + pct(r) + '</strong>'] };
+  }},
+  dol: { group: 'CVP', name: 'Degree of operating leverage', build: function (s) {
+    var cmT = s.units * s.cm, noi = cmT - s.fc, d = cmT / noi;
+    return { q: 'What is the degree of operating leverage? (round to 2 decimals)', answer: round(d, 2), kind: 'ratio', steps: [
+      'Operating leverage = Contribution margin ÷ Net operating income',
+      'CM = ' + num(s.units) + ' × ' + money(s.cm) + ' = ' + money(cmT),
+      'NOI = ' + money(cmT) + ' − ' + money(s.fc) + ' = ' + money(noi),
+      money(cmT) + ' ÷ ' + money(noi) + ' = <strong>' + num(d, 2) + '</strong>'] };
+  }},
+  dol_change: { group: 'CVP', name: 'Using operating leverage', build: function (s) {
+    var cmT = s.units * s.cm, noi = cmT - s.fc, d = cmT / noi, r = d * s.salesChange;
+    return { q: 'If sales increase by ' + s.salesChange + '%, by what percent should net operating income increase?', answer: r, kind: 'pct', steps: [
+      'First find operating leverage = CM ÷ NOI = ' + money(cmT) + ' ÷ ' + money(noi) + ' = ' + num(d, 4),
+      '% change in NOI = Operating leverage × % change in sales',
+      num(d, 4) + ' × ' + s.salesChange + '% = <strong>' + pct(r) + '</strong>'] };
+  }},
+
+  // ---------- Personal finance ----------
+  fica: { group: 'Finance', name: 'FICA withholding', build: function () {
+    var g = pick([42000, 48000, 55000, 60000, 65000, 72000, 80000]), a = g * 0.0765;
+    return { scenario: 'You earn a gross salary of ' + money(g) + ' per year as an employee.',
+      q: 'How much employee FICA (Social Security + Medicare) is withheld for the year?', answer: a, kind: 'money', steps: [
+      'Employee FICA = Social Security 6.2% + Medicare 1.45% = 7.65%',
+      money(g) + ' × 7.65% = <strong>' + money(a, 2) + '</strong>'] };
+  }},
+  ss: { group: 'Finance', name: 'Social Security withholding', build: function () {
+    var g = pick([42000, 48000, 55000, 60000, 65000, 72000, 80000]), a = g * 0.062;
+    return { scenario: 'You earn a gross salary of ' + money(g) + ' per year as an employee.',
+      q: 'How much Social Security tax (employee portion) is withheld for the year?', answer: a, kind: 'money', steps: [
+      'Employee Social Security rate = 6.2% (up to the 2026 wage cap of $184,500)',
+      money(g) + ' × 6.2% = <strong>' + money(a, 2) + '</strong>'] };
+  }},
+  se_tax: { group: 'Finance', name: 'Self-employment FICA', build: function () {
+    var g = pick([20000, 30000, 40000, 50000, 60000]), a = g * 0.153;
+    return { scenario: 'You are self-employed and earn ' + money(g) + ' this year.',
+      q: 'Using the class rule, how much FICA (self-employment tax) do you pay?', answer: a, kind: 'money', steps: [
+      'Self-employed people pay BOTH halves of FICA: 7.65% × 2 = 15.3%',
+      money(g) + ' × 15.3% = <strong>' + money(a, 2) + '</strong>'] };
+  }},
+  max_rent: { group: 'Finance', name: 'Max rent (30% rule)', build: function () {
+    var t = pick([2800, 3000, 3250, 3600, 4000, 4500, 5000]), a = t * 0.3;
+    return { scenario: 'Your monthly take-home pay is ' + money(t) + '.',
+      q: 'Using the housing rule, what is the most you should spend on rent each month?', answer: a, kind: 'money', steps: [
+      'Housing rule: no more than 30% of take-home pay',
+      money(t) + ' × 30% = <strong>' + money(a) + '</strong>'] };
+  }},
+  rent_income: { group: 'Finance', name: 'Income needed for rent', build: function () {
+    var r = pick([1200, 1500, 1800, 2000, 2250, 2400]), a = r * 12 / 0.3;
+    return { scenario: 'You want to rent an apartment for ' + money(r) + ' per month on your own.',
+      q: 'Using the 30% housing rule, what minimum yearly take-home pay do you need?', answer: a, kind: 'money', steps: [
+      'Yearly rent = ' + money(r) + ' × 12 = ' + money(r * 12),
+      'Rent should be at most 30% of take-home, so take-home = rent ÷ 30%',
+      money(r * 12) + ' ÷ 0.30 = <strong>' + money(a) + '</strong>'] };
+  }},
+  coins: { group: 'Finance', name: 'Deductible + coinsurance', build: function () {
+    var ded = pick([250, 500, 750, 1000]), bill = ded + pick([500, 1000, 1500, 2000, 2500]), c = pick([20, 30]);
+    var a = ded + (bill - ded) * c / 100;
+    return { scenario: 'You get a ' + money(bill) + ' medical bill. Your plan has a ' + money(ded) + ' deductible and ' +
+      (100 - c) + '/' + c + ' coinsurance after that. (Assume no copay and you have not hit your out-of-pocket max.)',
+      q: 'How much do you owe in total?', answer: a, kind: 'money', steps: [
+      'First you pay the full deductible: ' + money(ded),
+      'Amount left after deductible: ' + money(bill) + ' − ' + money(ded) + ' = ' + money(bill - ded),
+      'You pay your ' + c + '% coinsurance on that: ' + money(bill - ded) + ' × ' + c + '% = ' + money((bill - ded) * c / 100),
+      'Total: ' + money(ded) + ' + ' + money((bill - ded) * c / 100) + ' = <strong>' + money(a) + '</strong>'] };
+  }},
+  util: { group: 'Finance', name: 'Credit utilization', build: function () {
+    var lim = pick([1000, 1500, 2000, 2500, 5000]), bal = Math.round(lim * pick([0.1, 0.15, 0.2, 0.25, 0.35, 0.4, 0.5]));
+    var a = bal / lim * 100;
+    return { scenario: 'Your credit card has a ' + money(lim) + ' limit and a ' + money(bal) + ' balance.',
+      q: 'What is your credit utilization? (as a %)', answer: a, kind: 'pct', steps: [
+      'Credit utilization = Balance ÷ Credit limit',
+      money(bal) + ' ÷ ' + money(lim) + ' = <strong>' + pct(a) + '</strong>',
+      a < 30 ? 'That is below the 30% guideline. 👍' : 'That is at or above the 30% guideline, so it could hurt your score.'] };
+  }},
+  emerg: { group: 'Finance', name: 'Emergency fund', build: function () {
+    var e = pick([1800, 2200, 2500, 3000, 3400]), m = pick([3, 6]), a = e * m;
+    return { scenario: 'Your essential expenses are ' + money(e) + ' per month.',
+      q: 'How much should you save for an emergency fund covering ' + m + ' months?', answer: a, kind: 'money', steps: [
+      'Emergency fund target: 3–6 months of essential expenses',
+      money(e) + ' × ' + m + ' = <strong>' + money(a) + '</strong>'] };
+  }}
+};
+
+// ---------- topic menu ----------
+var topicSel = document.getElementById('topic');
+[['all_cvp', 'All CVP (Chapter 6) – mixed'], ['all_fin', 'All Personal Finance – mixed']].forEach(function (o) {
+  topicSel.add(new Option(o[1], o[0]));
+});
+['CVP', 'Finance'].forEach(function (g) {
+  var og = document.createElement('optgroup');
+  og.label = g === 'CVP' ? 'Chapter 6 – CVP' : 'Personal Finance';
+  Object.keys(topics).forEach(function (k) {
+    if (topics[k].group === g) og.appendChild(new Option(topics[k].name, k));
+  });
+  topicSel.appendChild(og);
+});
+
+// ---------- stats (saved in this browser) ----------
+var STATS_KEY = 'calcLabStats';
+function loadStats() {
+  try { return JSON.parse(localStorage.getItem(STATS_KEY)) || {}; } catch (e) { return {}; }
+}
+var stats = loadStats();
+function saveStats() { try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {} }
+
+function renderStats() {
+  var body = document.getElementById('statsBody');
+  body.innerHTML = '';
+  var totT = 0, totR = 0;
+  Object.keys(topics).forEach(function (k) {
+    var st = stats[k] || { tried: 0, right: 0 };
+    totT += st.tried; totR += st.right;
+    var tr = document.createElement('tr');
+    var score = st.tried ? Math.round(st.right / st.tried * 100) + '%' : '–';
+    var color = !st.tried ? '' : (st.right / st.tried >= 0.8 ? 'var(--good)' : (st.right / st.tried < 0.6 ? 'var(--bad)' : ''));
+    tr.innerHTML = '<td>' + topics[k].name + '</td><td class="num">' + st.tried + '</td><td class="num">' + st.right +
+      '</td><td class="num" style="font-weight:600;color:' + color + '">' + score + '</td>';
+    body.appendChild(tr);
+  });
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td><strong>Overall</strong></td><td class="num"><strong>' + totT + '</strong></td><td class="num"><strong>' + totR +
+    '</strong></td><td class="num"><strong>' + (totT ? Math.round(totR / totT * 100) + '%' : '–') + '</strong></td>';
+  body.appendChild(tr);
+}
+
+// ---------- problem flow ----------
+var current = null, currentKey = null, answered = false;
+var hints = {
+  money: 'Enter a dollar amount, e.g. 12500 or $12,500.',
+  units: 'Enter a number of units, e.g. 4500.',
+  pct: 'Enter a percent, e.g. 40 or 40%.',
+  ratio: 'Enter a number rounded to 2 decimals, e.g. 2.67.'
+};
+
+function newProblem() {
+  var choice = topicSel.value, keys;
+  if (choice === 'all_cvp' || choice === 'all_fin') {
+    var g = choice === 'all_cvp' ? 'CVP' : 'Finance';
+    keys = Object.keys(topics).filter(function (k) { return topics[k].group === g; });
+    currentKey = pick(keys);
+  } else {
+    currentKey = choice;
+  }
+  var t = topics[currentKey];
+  var s = t.group === 'CVP' ? cvpScenario() : null;
+  current = t.build(s);
+  document.getElementById('topicName').textContent = t.name;
+  document.getElementById('scenario').textContent = current.scenario || cvpText(s);
+  document.getElementById('question').textContent = current.q;
+  document.getElementById('hint').textContent = hints[current.kind];
+  document.getElementById('feedback').innerHTML = '';
+  var inp = document.getElementById('answer');
+  inp.value = '';
+  inp.focus();
+  answered = false;
+}
+
+function parseAnswer(str) {
+  var cleaned = String(str).replace(/[^0-9.\-]/g, '');
+  if (cleaned === '' || isNaN(cleaned)) return null;
+  return parseFloat(cleaned);
+}
+
+function isCorrect(val, ans, kind) {
+  if (kind === 'pct') {
+    // accept 40 or 0.40 for 40%
+    if (Math.abs(val - ans) <= 0.15) return true;
+    return Math.abs(val * 100 - ans) <= 0.15;
+  }
+  if (kind === 'ratio') return Math.abs(val - ans) <= 0.011;
+  if (kind === 'units') return Math.abs(val - ans) <= 0.5;
+  // money: allow rounding to the nearest dollar
+  return Math.abs(val - ans) <= 0.51;
+}
+
+function formatAnswer(c) {
+  if (c.kind === 'money') return money(c.answer, Number.isInteger(Math.round(c.answer * 100) / 100) ? 0 : 2);
+  if (c.kind === 'units') return num(c.answer) + ' units';
+  if (c.kind === 'pct') return pct(c.answer);
+  return num(c.answer, 2);
+}
+
+function stepsHtml(c) {
+  return '<div class="steps"><strong>Steps:</strong><ol>' + c.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
+}
+
+function record(right) {
+  if (answered) return;
+  answered = true;
+  var st = stats[currentKey] || { tried: 0, right: 0 };
+  st.tried++;
+  if (right) st.right++;
+  stats[currentKey] = st;
+  saveStats();
+  renderStats();
+}
+
+function check() {
+  if (!current) return;
+  var val = parseAnswer(document.getElementById('answer').value);
+  var fb = document.getElementById('feedback');
+  if (val === null) {
+    fb.innerHTML = '<div class="feedback bad">Type a number first.</div>';
+    return;
+  }
+  var ok = isCorrect(val, current.answer, current.kind);
+  var firstTry = !answered;
+  record(ok);
+  if (ok) {
+    fb.innerHTML = '<div class="feedback good">✔ Correct! The answer is ' + formatAnswer(current) + '.' +
+      (firstTry ? '' : ' (Your first try was counted as missed.)') + '</div>' + stepsHtml(current);
+  } else {
+    fb.innerHTML = '<div class="feedback bad">✘ Not quite. Try again, or click "Show solution".</div>';
+  }
+}
+
+function showSolution() {
+  if (!current) return;
+  record(false);
+  document.getElementById('feedback').innerHTML =
+    '<div class="feedback bad">The answer is ' + formatAnswer(current) + '.</div>' + stepsHtml(current);
+}
+
+document.getElementById('newBtn').addEventListener('click', newProblem);
+document.getElementById('checkBtn').addEventListener('click', check);
+document.getElementById('showBtn').addEventListener('click', showSolution);
+document.getElementById('answer').addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+topicSel.addEventListener('change', newProblem);
+document.getElementById('resetBtn').addEventListener('click', function () {
+  stats = {}; saveStats(); renderStats();
+});
+
+renderStats();
+newProblem();
+</script>
+</body>
+</html>

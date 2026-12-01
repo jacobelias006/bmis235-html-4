@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CVP Explorer · Accounting Calc Lab</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; }
+    .controls label { display: block; font-weight: 600; font-size: 0.95rem; }
+    .controls input[type="range"] { width: 100%; }
+    .controls input[type="number"] { width: 100%; margin-top: 4px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    svg text { font-family: inherit; font-size: 12px; fill: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; margin-right: 14px; font-size: 0.9rem; }
+    .legend i { width: 18px; height: 3px; margin-right: 6px; display: inline-block; }
+    .neg { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="logo" href="index.html">Jacob's Accounting Calc Lab</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="drill.html">Formula Drill</a>
+        <a class="active" href="explorer.html">CVP Explorer</a>
+        <a href="practice.html">Practice Checker</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>CVP Explorer</h1>
+    <p class="lead">Move one number at a time and watch what changes and what doesn't. Try to predict the result before you move the slider.</p>
+
+    <section class="card">
+      <div class="controls">
+        <div>
+          <label for="price">Selling price per unit</label>
+          <input type="range" id="priceR" min="10" max="300" step="1">
+          <input type="number" id="price" min="1" step="1">
+        </div>
+        <div>
+          <label for="vc">Variable cost per unit</label>
+          <input type="range" id="vcR" min="0" max="300" step="1">
+          <input type="number" id="vc" min="0" step="1">
+        </div>
+        <div>
+          <label for="fc">Total fixed costs</label>
+          <input type="range" id="fcR" min="0" max="1000000" step="5000">
+          <input type="number" id="fc" min="0" step="1000">
+        </div>
+        <div>
+          <label for="units">Units sold</label>
+          <input type="range" id="unitsR" min="0" max="40000" step="100">
+          <input type="number" id="units" min="0" step="100">
+        </div>
+      </div>
+      <p class="row" style="margin-top:16px">
+        <span class="note">Load an example from my study guide:</span>
+        <button class="secondary" data-ex="rivera">Rivera Electronics (Problem 3)</button>
+        <button class="secondary" data-ex="summit">Summit Outdoor Gear (Problem 4)</button>
+        <button class="secondary" data-ex="white">White Glove (Problem 1)</button>
+      </p>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <h2>Contribution format income statement</h2>
+        <table>
+          <thead><tr><th></th><th class="num">Total</th><th class="num">Per unit</th><th class="num">% of sales</th></tr></thead>
+          <tbody id="isBody"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Key numbers</h2>
+        <table><tbody id="keyBody"></tbody></table>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>CVP graph</h2>
+      <p class="legend">
+        <span><i style="background:#1f5fbf"></i>Sales revenue</span>
+        <span><i style="background:#b3261e"></i>Total expenses</span>
+        <span><i style="background:#8a94a3"></i>Fixed expenses</span>
+        <span><i style="background:#1d7a46"></i>Your units sold</span>
+      </p>
+      <svg id="graph" viewBox="0 0 700 380" width="100%" role="img" aria-label="CVP graph"></svg>
+      <p class="note">Break-even is where the sales line crosses the <em>total</em> expense line. Profit or loss at any volume is the vertical gap between the sales line and the total expense line (not the fixed expense line).</p>
+    </section>
+
+    <section class="card">
+      <h2>What if sales change?</h2>
+      <div class="row">
+        <label for="chg"><strong>Change in sales:</strong></label>
+        <input type="range" id="chg" min="-30" max="30" step="1" value="10">
+        <strong id="chgLbl"></strong>
+      </div>
+      <div id="whatIf" style="margin-top:12px"></div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">Formulas from my Chapter 6 (CVP) study notes.</div>
+  </footer>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function money(n) {
+  var neg = n < 0;
+  var s = '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+  return neg ? '<span class="neg">(' + s + ')</span>' : s;
+}
+function fmt(n, d) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+var state = { price: 100, vc: 40, fc: 600000, units: 15000 };
+var fields = ['price', 'vc', 'fc', 'units'];
+
+function sync(from) {
+  fields.forEach(function (f) {
+    var v = parseFloat($(from === 'range' ? f + 'R' : f).value);
+    if (!isNaN(v) && v >= 0) state[f] = v;
+  });
+  render();
+}
+
+function setInputs() {
+  fields.forEach(function (f) {
+    $(f).value = state[f];
+    var r = $(f + 'R');
+    if (state[f] > parseFloat(r.max)) r.max = state[f];
+    r.value = state[f];
+  });
+}
+
+fields.forEach(function (f) {
+  $(f + 'R').addEventListener('input', function () { $(f).value = this.value; sync('num'); });
+  $(f).addEventListener('input', function () { sync('num'); var r = $(f + 'R'); if (state[f] > parseFloat(r.max)) r.max = state[f]; r.value = state[f]; });
+});
+
+var examples = {
+  rivera: { price: 100, vc: 40, fc: 600000, units: 15000 },
+  summit: { price: 120, vc: 72, fc: 900000, units: 60000 },
+  white:  { price: 220, vc: 132, fc: 396000, units: 6000 }
+};
+document.querySelectorAll('[data-ex]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var ex = examples[b.dataset.ex];
+    Object.keys(ex).forEach(function (k) { state[k] = ex[k]; });
+    setInputs(); render();
+  });
+});
+
+$('chg').addEventListener('input', render);
+
+function render() {
+  var p = state.price, v = state.vc, F = state.fc, q = state.units;
+  var cmU = p - v, sales = p * q, vcT = v * q, cmT = cmU * q, noi = cmT - F;
+  var cmr = p > 0 ? cmU / p : 0;
+  var beU = cmU > 0 ? F / cmU : null;
+  var be$ = beU !== null ? beU * p : null;
+
+  // income statement
+  function row(label, total, per, pctv, bold) {
+    var b = bold ? 'font-weight:700;' : '';
+    return '<tr><td style="' + b + '">' + label + '</td><td class="num" style="' + b + '">' + money(total) + '</td><td class="num">' +
+      (per === null ? '' : '$' + fmt(per, 2)) + '</td><td class="num">' + (pctv === null ? '' : fmt(pctv, 1) + '%') + '</td></tr>';
+  }
+  $('isBody').innerHTML =
+    row('Sales', sales, p, p > 0 ? 100 : null) +
+    row('Variable expenses', vcT, v, p > 0 ? v / p * 100 : null) +
+    row('Contribution margin', cmT, cmU, p > 0 ? cmr * 100 : null, true) +
+    row('Fixed expenses', F, null, null) +
+    row('Net operating income', noi, null, null, true);
+
+  // key numbers
+  var mos$ = be$ !== null ? sales - be$ : null;
+  var dol = noi > 0 ? cmT / noi : null;
+  function k(label, val, formula) {
+    return '<tr><td>' + label + '<div class="note">' + formula + '</div></td><td class="num"><strong>' + val + '</strong></td></tr>';
+  }
+  $('keyBody').innerHTML =
+    k('CM ratio', p > 0 ? fmt(cmr * 100, 1) + '%' : '–', 'CM per unit ÷ price') +
+    k('Variable cost ratio', p > 0 ? fmt(v / p * 100, 1) + '%' : '–', 'VC per unit ÷ price') +
+    k('Break-even units', beU !== null ? fmt(beU, 0) : '–', 'Fixed costs ÷ CM per unit') +
+    k('Break-even sales $', be$ !== null ? money(be$) : '–', 'Fixed costs ÷ CM ratio') +
+    k('Margin of safety $', mos$ !== null ? money(mos$) : '–', 'Sales − break-even sales') +
+    k('Margin of safety units', beU !== null ? fmt(q - beU, 0) : '–', 'Units sold − break-even units') +
+    k('Margin of safety %', mos$ !== null && sales > 0 ? fmt(mos$ / sales * 100, 1) + '%' : '–', 'MOS $ ÷ total sales') +
+    k('Operating leverage', dol !== null ? fmt(dol, 2) : 'n/a (NOI ≤ 0)', 'CM ÷ net operating income');
+
+  drawGraph(p, v, F, q, beU);
+
+  // what-if
+  var c = parseInt($('chg').value, 10);
+  $('chgLbl').textContent = (c > 0 ? '+' : '') + c + '%';
+  var q2 = q * (1 + c / 100), noi2 = cmU * q2 - F;
+  var actualPct = noi !== 0 ? (noi2 - noi) / Math.abs(noi) * 100 : null;
+  var html = '<p>Units go from ' + fmt(q, 0) + ' to ' + fmt(q2, 0) + '. Net operating income goes from ' + money(noi) + ' to ' + money(noi2) + '.</p>';
+  if (dol !== null) {
+    html += '<p><strong>Using operating leverage:</strong> ' + fmt(dol, 2) + ' × ' + c + '% = <strong>' + fmt(dol * c, 1) + '%</strong> change in NOI.<br>' +
+      '<strong>Actual change:</strong> ' + fmt(actualPct, 1) + '%. They match, because operating leverage = CM ÷ NOI.</p>' +
+      '<p class="note">Notice: the closer you are to break-even, the bigger operating leverage gets, so a small change in sales moves profit a lot.</p>';
+  } else {
+    html += '<p class="note">Operating leverage only works when net operating income is positive. Raise units sold above break-even.</p>';
+  }
+  $('whatIf').innerHTML = html;
+}
+
+function drawGraph(p, v, F, q, beU) {
+  var W = 700, H = 380, L = 80, R = 20, T = 15, B = 45;
+  var maxQ = Math.max(q, beU || 0, 100) * 1.4;
+  var maxY = Math.max(p * maxQ, F + v * maxQ, 1);
+  function x(u) { return L + u / maxQ * (W - L - R); }
+  function y(d) { return H - B - d / maxY * (H - T - B); }
+  var s = '';
+  // grid + axes labels
+  for (var i = 0; i <= 4; i++) {
+    var yy = maxY * i / 4, xx = maxQ * i / 4;
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(yy) + '" y2="' + y(yy) + '" stroke="#eef0f3"/>';
+    s += '<text x="' + (L - 8) + '" y="' + (y(yy) + 4) + '" text-anchor="end">$' + Math.round(yy).toLocaleString() + '</text>';
+    s += '<text x="' + x(xx) + '" y="' + (H - B + 18) + '" text-anchor="middle">' + Math.round(xx).toLocaleString() + '</text>';
+  }
+  s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">Units sold</text>';
+  s += '<line x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#aab2bd"/>';
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#aab2bd"/>';
+
+  // profit / loss shading
+  if (beU !== null && beU < maxQ) {
+    s += '<polygon fill="rgba(179,38,30,0.10)" points="' + x(0) + ',' + y(0) + ' ' + x(0) + ',' + y(F) + ' ' + x(beU) + ',' + y(p * beU) + '"/>';
+    s += '<polygon fill="rgba(29,122,70,0.12)" points="' + x(beU) + ',' + y(p * beU) + ' ' + x(maxQ) + ',' + y(p * maxQ) + ' ' + x(maxQ) + ',' + y(F + v * maxQ) + '"/>';
+    s += '<text x="' + x(beU * 0.35) + '" y="' + (y(F) + 26) + '" fill="#b3261e" style="fill:#b3261e;font-weight:600">Loss</text>';
+    s += '<text x="' + x(maxQ * 0.93) + '" y="' + ((y(p * maxQ) + y(F + v * maxQ)) / 2 + 4) + '" text-anchor="end" style="fill:#1d7a46;font-weight:600">Profit</text>';
+  }
+  // lines
+  s += '<line x1="' + x(0) + '" y1="' + y(F) + '" x2="' + x(maxQ) + '" y2="' + y(F) + '" stroke="#8a94a3" stroke-width="2" stroke-dasharray="6 4"/>';
+  s += '<line x1="' + x(0) + '" y1="' + y(F) + '" x2="' + x(maxQ) + '" y2="' + y(F + v * maxQ) + '" stroke="#b3261e" stroke-width="2.5"/>';
+  s += '<line x1="' + x(0) + '" y1="' + y(0) + '" x2="' + x(maxQ) + '" y2="' + y(p * maxQ) + '" stroke="#1f5fbf" stroke-width="2.5"/>';
+  // current units
+  s += '<line x1="' + x(q) + '" x2="' + x(q) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1d7a46" stroke-width="2" stroke-dasharray="3 3"/>';
+  // break-even point
+  if (beU !== null && beU < maxQ) {
+    s += '<circle cx="' + x(beU) + '" cy="' + y(p * beU) + '" r="6" fill="#fff" stroke="#1b2433" stroke-width="2"/>';
+    s += '<text x="' + (x(beU) - 10) + '" y="' + (y(p * beU) - 12) + '" text-anchor="end" style="fill:#1b2433;font-weight:600">Break-even: ' +
+      Math.round(beU).toLocaleString() + ' units</text>';
+  }
+  $('graph').innerHTML = s;
+}
+
+setInputs();
+render();
+</script>
+</body>
+</html>
